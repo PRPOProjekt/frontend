@@ -58,7 +58,10 @@ export function vklopiProstoRisanje(karta: L.Map, koncano: (tocke: Tocka[]) => v
   plosca.addEventListener('pointerdown', zacni);
   plosca.addEventListener('pointermove', premakni);
   plosca.addEventListener('pointerup', koncaj);
-  plosca.addEventListener('pointercancel', prekini);
+  // Brskalnik lahko prekliče tudi drug dotik, na primer dlan. Ta poteze ne sme izbrisati.
+  plosca.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === kazalec) prekini();
+  });
 
   return () => {
     plosca.remove();
@@ -68,11 +71,13 @@ export function vklopiProstoRisanje(karta: L.Map, koncano: (tocke: Tocka[]) => v
 
 /** Iz tresoče poteze naredi preprost poligon: malo oglišč in brez križanja. Za pomoto vrne prazno. */
 export function ocisti(poteza: Pika[]): Pika[] {
-  let odmik = 2;
-  let oblika = poenostavi(poteza, odmik);
-  while (oblika.length > NAJVEC_OGLISC) oblika = poenostavi(poteza, (odmik *= 1.5));
-  oblika = brezKrizanja(oblika);
-  return Math.abs(povrsinaZanke(oblika)) < NAJMANJSA_POVRSINA ? [] : oblika;
+  for (let odmik = 2; ; odmik *= 1.5) {
+    const groba = poenostavi(poteza, odmik);
+    if (groba.length > NAJVEC_OGLISC) continue;
+    const oblika = brezKrizanja(groba);
+    if (oblika.length > NAJVEC_OGLISC) continue;
+    return povrsinaZanke(oblika) < NAJMANJSA_POVRSINA ? [] : oblika;
+  }
 }
 
 function poenostavi(poteza: Pika[], odmik: number): Pika[] {
@@ -86,36 +91,108 @@ function poenostavi(poteza: Pika[], odmik: number): Pika[] {
 }
 
 /**
- * Kjer se črta križa sama s seboj, obliko razdeli na dve zanki in obdrži večjo. Tako odpadeta
- * repka, ki nastaneta, ko z miško potegneš malo čez začetek.
+ * Vrne največjo zanko, ki se nikjer ne križa in ne dotika sama sebe. Tako odpadeta repka, ki
+ * nastaneta, ko z miško potegneš malo čez začetek, pri osmici pa manjša polovica.
  */
 export function brezKrizanja(oblika: Pika[]): Pika[] {
-  const n = oblika.length;
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 2; j < n; j++) {
-      if (i === 0 && j === n - 1) continue; // sosednja robova
-      const s = presecisce(oblika[i], oblika[i + 1], oblika[j], oblika[(j + 1) % n]);
-      if (!s) continue;
-      const notranja = [s, ...oblika.slice(i + 1, j + 1)];
-      const zunanja = [...oblika.slice(0, i + 1), s, ...oblika.slice(j + 1)];
-      const vecja =
-        Math.abs(povrsinaZanke(notranja)) > Math.abs(povrsinaZanke(zunanja)) ? notranja : zunanja;
-      return brezKrizanja(vecja);
+  const pot = razdeliVStikih(oblika.map(zaokrozena));
+  // Ista točka dobi isto številko, da je iskanje že obiskanih hitro.
+  const stevilke = new Map<string, number>();
+  const oznake = pot.map((p) => {
+    const k = kljuc(p);
+    if (!stevilke.has(k)) stevilke.set(k, stevilke.size);
+    return stevilke.get(k)!;
+  });
+  let najvecja: Pika[] = [];
+  let najvec = 0;
+  // Pri prepletenih križanjih je razdelitev odvisna od začetka, zato poskusimo vse.
+  for (let zacetek = 0; zacetek < pot.length; zacetek++) {
+    for (const zanka of zanke(oznake, zacetek)) {
+      const tocke = zanka.map((i) => pot[i]);
+      const povrsina = povrsinaZanke(tocke);
+      if (povrsina > najvec) [najvecja, najvec] = [tocke, povrsina];
     }
   }
-  return oblika;
+  return brezOdvecnih(najvecja);
 }
 
-/** Presečišče daljic AB in CD ali null. Dotik v krajišču ne šteje. */
-function presecisce(a: Pika, b: Pika, c: Pika, d: Pika): Pika | null {
+/** Vsak rob razdeli povsod, kjer se ga dotakne drug rob. Nato se robovi stikajo samo še v ogliščih. */
+function razdeliVStikih(oblika: Pika[]): Pika[] {
+  const n = oblika.length;
+  const pot: Pika[] = [];
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [oblika[i], oblika[(i + 1) % n]];
+    const naRobu = [a];
+    for (let j = 0; j < n; j++) {
+      if (j !== i) naRobu.push(...stiki(a, b, oblika[j], oblika[(j + 1) % n]));
+    }
+    naRobu.sort((p, q) => razdalja(a, p) - razdalja(a, q));
+    for (const p of naRobu) if (!pot.length || !ista(p, pot[pot.length - 1])) pot.push(p);
+  }
+  while (pot.length > 1 && ista(pot[0], pot[pot.length - 1])) pot.pop();
+  return pot;
+}
+
+/**
+ * Sklenjeno pot razcepi na zanke: ko se vrne v že obiskano točko, je zanka od tam naprej sklenjena.
+ * Vrne zaporedne številke točk na poti.
+ */
+function zanke(oznake: number[], zacetek: number): number[][] {
+  const najdene: number[][] = [];
+  const odprta: number[] = [];
+  const mesto = new Int32Array(oznake.length).fill(-1);
+  for (let k = 0; k < oznake.length; k++) {
+    const i = (zacetek + k) % oznake.length;
+    const prej = mesto[oznake[i]];
+    if (prej >= 0) {
+      const zanka = odprta.splice(prej);
+      for (const q of zanka) mesto[oznake[q]] = -1;
+      if (zanka.length > 2) najdene.push(zanka);
+    }
+    mesto[oznake[i]] = odprta.length;
+    odprta.push(i);
+  }
+  return [...najdene, odprta];
+}
+
+/** Točke roba AB, v katerih se ga rob CD dotakne ali ga seka. Pri prekrivanju sta to krajišči. */
+function stiki(a: Pika, b: Pika, c: Pika, d: Pika): Pika[] {
+  const krajisca = [
+    ...[c, d].filter((p) => naDaljici(p, a, b)),
+    ...[a, b].filter((p) => naDaljici(p, c, d)),
+  ];
+  if (krajisca.length) return krajisca;
   const [abx, aby, cdx, cdy] = [b.x - a.x, b.y - a.y, d.x - c.x, d.y - c.y];
   const imenovalec = abx * cdy - aby * cdx;
-  if (imenovalec === 0) return null;
+  if (imenovalec === 0) return [];
   const t = ((c.x - a.x) * cdy - (c.y - a.y) * cdx) / imenovalec;
   const u = ((c.x - a.x) * aby - (c.y - a.y) * abx) / imenovalec;
-  const rob = 1e-9;
-  if (t <= rob || t >= 1 - rob || u <= rob || u >= 1 - rob) return null;
-  return { x: a.x + t * abx, y: a.y + t * aby };
+  if (t < 0 || t > 1 || u < 0 || u > 1) return [];
+  return [zaokrozena({ x: a.x + t * abx, y: a.y + t * aby })];
+}
+
+/** Izpusti oglišča, ki ležijo na ravnem robu in obliki ne dodajo ničesar. */
+function brezOdvecnih(oblika: Pika[]): Pika[] {
+  const n = oblika.length;
+  return oblika.filter((p, i) => !naDaljici(p, oblika[(i + n - 1) % n], oblika[(i + 1) % n]));
+}
+
+/** Stotinka slikovne pike: na zemljevidu manj kot centimeter. */
+const NATANCNOST = 0.01;
+const razdalja = (p: Pika, q: Pika) => Math.hypot(p.x - q.x, p.y - q.y);
+const zaokrozena = ({ x, y }: Pika): Pika => ({
+  x: Math.round(x / NATANCNOST) * NATANCNOST,
+  y: Math.round(y / NATANCNOST) * NATANCNOST,
+});
+const kljuc = (p: Pika) => `${Math.round(p.x / NATANCNOST)},${Math.round(p.y / NATANCNOST)}`;
+const ista = (p: Pika, q: Pika) => kljuc(p) === kljuc(q);
+
+function naDaljici(p: Pika, a: Pika, b: Pika): boolean {
+  const dolzina = razdalja(a, b);
+  if (dolzina === 0) return razdalja(p, a) <= NATANCNOST;
+  const t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / dolzina ** 2;
+  if (t < 0 || t > 1) return ista(p, a) || ista(p, b);
+  return razdalja(p, { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }) <= NATANCNOST;
 }
 
 function povrsinaZanke(oblika: Pika[]): number {
@@ -124,5 +201,5 @@ function povrsinaZanke(oblika: Pika[]): number {
     const b = oblika[(i + 1) % oblika.length];
     dvojna += a.x * b.y - b.x * a.y;
   });
-  return dvojna / 2;
+  return Math.abs(dvojna) / 2;
 }

@@ -3,6 +3,7 @@
   display: block;
   min-height: 0;
   isolation: isolate;
+  container-type: inline-size;
 }
 .platno {
   position: absolute;
@@ -130,12 +131,18 @@
     max-width: calc(100% - 16px);
   }
 }
-/* Štirje gumbi z ikonami so za telefon preširoki, napisi zadoščajo. */
-@media (max-width: 480px) {
+/* Kjer štirje gumbi z ikonami trčijo ob gumb za lokacijo, zadoščajo napisi. */
+@container (max-width: 520px) {
   .orodje {
     padding: 0 8px;
   }
   .orodje svg {
     display: none;
+  }
+}
+@container (max-width: 370px) {
+  .orodje {
+    padding: 0 5px;
+    font-size: 0.9rem;
   }
 }
