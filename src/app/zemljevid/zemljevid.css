@@ -130,3 +130,12 @@
     max-width: calc(100% - 16px);
   }
 }
+/* Štirje gumbi z ikonami so za telefon preširoki, napisi zadoščajo. */
+@media (max-width: 480px) {
+  .orodje {
+    padding: 0 8px;
+  }
+  .orodje svg {
+    display: none;
+  }
+}

@@ -10,7 +10,7 @@ export const SLOG_LIKA: L.PathOptions = {
 
 export const POMOZNA_CRTA: L.PathOptions = { color: '#1f2a30', weight: 2, dashArray: '5 5' };
 
-const zaokrozi = (v: number) => Math.round(v * 1e7) / 1e7;
+export const zaokrozi = (v: number) => Math.round(v * 1e7) / 1e7;
 
 export function vPlast(lik: Lik): L.Circle | L.Polygon {
   return lik.tip === 'KROG'

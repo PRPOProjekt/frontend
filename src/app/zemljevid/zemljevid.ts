@@ -17,19 +17,23 @@ import { hisnaStevilka, polnNaslov, vrstaTehnologije } from '../jedro/naslov';
 import { Nastavitve } from '../jedro/nastavitve';
 import { NacinRisanja, StanjeKarte } from '../jedro/stanje-karte';
 import { POMOZNA_CRTA, SLOG_LIKA, izPlasti, vPlast } from './liki';
+import { vklopiProstoRisanje } from './prosto-risanje';
 
-const OBLIKE: Record<NacinRisanja, 'Circle' | 'Rectangle' | 'Polygon'> = {
+const OBLIKE: Record<Exclude<NacinRisanja, 'prosto'>, 'Circle' | 'Rectangle' | 'Polygon'> = {
   krog: 'Circle',
   pravokotnik: 'Rectangle',
   poligon: 'Polygon',
 };
 const NAMIGI: Record<NacinRisanja, string> = {
+  prosto: 'Drži levi gumb ali prst in obriši območje v eni potezi.',
   krog: 'Klikni v središče, nato tja, kjer naj bo rob.',
   pravokotnik: 'Klikni prvi vogal, nato nasprotnega.',
   poligon: 'Klikni oglišča po vrsti in končaj na prvem.',
 };
 /** Od te povečave naprej so na zemljevidu tablice, prej samo pike. */
 const POVECAVA_TABLIC = 17;
+/** Pri več ogliščih vmesne točke za dodajanje novih samo prekrivajo rob. */
+const VMESNE_TOCKE_DO = 12;
 
 @Component({
   selector: 'app-zemljevid',
@@ -44,6 +48,7 @@ export class Zemljevid {
   private readonly platno = viewChild.required<ElementRef<HTMLElement>>('platno');
 
   protected readonly orodja: { nacin: NacinRisanja; ime: string }[] = [
+    { nacin: 'prosto', ime: 'Prosto' },
     { nacin: 'krog', ime: 'Krog' },
     { nacin: 'pravokotnik', ime: 'Pravokotnik' },
     { nacin: 'poligon', ime: 'Poligon' },
@@ -82,12 +87,16 @@ export class Zemljevid {
       const lik = untracked(this.stanje.lik);
       if (lik) karta.fitBounds(this.meje(lik), { padding: [40, 40], maxZoom: 18 });
     });
-    effect(() => {
+    effect((pospravi) => {
       const karta = this.karta();
       const nacin = this.stanje.nacin();
       if (!karta) return;
       karta.pm.disableDraw();
-      if (nacin)
+      if (nacin === 'prosto')
+        pospravi(
+          vklopiProstoRisanje(karta, (tocke) => this.konecRisanja({ tip: 'POLIGON', tocke })),
+        );
+      else if (nacin)
         karta.pm.enableDraw(OBLIKE[nacin], { snappable: false, allowSelfIntersection: false });
     });
 
@@ -104,6 +113,12 @@ export class Zemljevid {
   protected poisciMe(): void {
     this.napakaLokacije.set('');
     this.karta()?.locate({ setView: true, maxZoom: 18, enableHighAccuracy: true, timeout: 10_000 });
+  }
+
+  private konecRisanja(lik: Lik): void {
+    this.stanje.nacin.set(null);
+    this.stanje.narisi(lik);
+    void this.router.navigateByUrl('/');
   }
 
   private ustvari(): L.Map {
@@ -139,9 +154,7 @@ export class Zemljevid {
     karta.on('pm:create', (e) => {
       const lik = izPlasti(e.layer);
       e.layer.remove();
-      this.stanje.nacin.set(null);
-      this.stanje.narisi(lik);
-      void this.router.navigateByUrl('/');
+      this.konecRisanja(lik);
     });
     const povecava = () =>
       this.platno().nativeElement.classList.toggle('dalec', karta.getZoom() < POVECAVA_TABLIC);
@@ -196,6 +209,7 @@ export class Zemljevid {
       allowSelfIntersection: false,
       snappable: false,
       hintlineStyle: POMOZNA_CRTA,
+      hideMiddleMarkers: (lik.tocke?.length ?? 0) > VMESNE_TOCKE_DO,
     } as L.PM.EditModeOptions);
     plast.on('pm:change pm:edit', () => {
       const novi = izPlasti(plast);
