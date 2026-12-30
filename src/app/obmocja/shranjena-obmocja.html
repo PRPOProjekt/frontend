@@ -1,0 +1,42 @@
+<h1>Shranjena območja</h1>
+@if (napaka(); as n) {
+  <app-sporocilo-napake [napaka]="n" />
+}
+@if (obmocja.error(); as n) {
+  <app-sporocilo-napake [napaka]="n" [ponovi]="true" (znova)="obmocja.reload()" />
+} @else if (obmocja.hasValue()) {
+  <ul>
+    @for (o of obmocja.value(); track o.id) {
+      <li>
+        <a [routerLink]="['/obmocja', o.id]">
+          <strong>{{ o.ime }}</strong>
+          <span
+            >{{ naslovov(o.steviloIzbranih) }}, {{ povrsina(o.povrsina) }},
+            {{ o.ustvarjeno | date: 'd. M. y' }}</span
+          >
+        </a>
+        @if (zaIzbris() === o.id) {
+          <div class="potrditev">
+            <button type="button" class="gumb nevaren" (click)="izbrisi(o.id)">Izbriši</button>
+            <button type="button" class="gumb" (click)="zaIzbris.set(null)">Obdrži</button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="povezava"
+            [attr.aria-label]="'Izbriši ' + o.ime"
+            (click)="zaIzbris.set(o.id)"
+          >
+            Izbriši
+          </button>
+        }
+      </li>
+    } @empty {
+      <li class="prazno">
+        <p>Ni še nobenega območja. <a routerLink="/">Nariši prvo.</a></p>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="podnaslov">Nalagam območja …</p>
+}

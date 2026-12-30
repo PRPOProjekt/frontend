@@ -1,0 +1,10 @@
+{
+  "googleClientId": "",
+  "poskusno": {
+    "naslovi": true,
+    "obmocja": true,
+    "prikljucki": true,
+    "izvozi": true
+  },
+  "zacetek": { "lat": 46.2179, "lon": 15.3948, "povecava": 17 }
+}

@@ -1,0 +1,55 @@
+@if (stanje.lik()) {
+  <h1>Novo območje</h1>
+  <p class="podnaslov">{{ opis() }}</p>
+
+  <form class="obrazec" [formRoot]="obrazec">
+    <label>
+      Ime območja
+      <input type="text" autocomplete="off" [formField]="obrazec.ime" />
+    </label>
+    @if (obrazec.ime().touched() && obrazec.ime().invalid()) {
+      @for (e of obrazec.ime().errors(); track e.kind) {
+        <p class="napaka-polja" role="alert">{{ e.message }}</p>
+      }
+    }
+
+    @if (polmer() !== null) {
+      <label>
+        Polmer v metrih
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="2000"
+          step="1"
+          [value]="polmer()"
+          (change)="nastaviPolmer($event)"
+        />
+      </label>
+    }
+
+    @if (preveliko()) {
+      <p class="napaka-polja" role="alert">Območje je preveliko. Največ je 4 km².</p>
+    }
+    @if (napaka(); as n) {
+      <app-sporocilo-napake [napaka]="n" />
+    }
+
+    <div class="gumbi">
+      <button type="submit" class="gumb glavni" [disabled]="preveliko() || obrazec().submitting()">
+        {{ obrazec().submitting() ? 'Iščem naslove …' : 'Poišči naslove' }}
+      </button>
+      <button type="button" class="gumb" (click)="stanje.pocisti()">Počisti</button>
+    </div>
+  </form>
+  <p class="pomoc">Lik lahko na zemljevidu še popraviš: povleci bele točke na robu.</p>
+} @else {
+  <h1>Nariši območje</h1>
+  <p>
+    Nad zemljevidom izberi krog, pravokotnik ali poligon in ga nariši okrog ulic, ki jih boš
+    obhodil. Naslove v njem dobiš v seznamu, tega pa izvoziš v Google Sheets.
+  </p>
+  @if (poskusno()) {
+    <button type="button" class="gumb" (click)="pokaziPrimer()">Pokaži primer v Šentjurju</button>
+  }
+}

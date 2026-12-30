@@ -1,0 +1,33 @@
+<section>
+  <header>
+    <h2>{{ naslov() }}</h2>
+    <button
+      type="button"
+      class="gumb"
+      [disabled]="posiljam() || obcina().trim().length < 2"
+      (click)="zacni()"
+    >
+      Uvozi
+    </button>
+  </header>
+  @if (napaka(); as n) {
+    <app-sporocilo-napake [napaka]="n" />
+  }
+  @if (uvozi.error(); as n) {
+    <app-sporocilo-napake [napaka]="n" [ponovi]="true" (znova)="uvozi.reload()" />
+  } @else if (uvozi.hasValue()) {
+    <ul>
+      @for (u of uvozi.value(); track u.id) {
+        <li [class]="u.status.toLowerCase()">
+          <strong>{{ u.obcina }}</strong>
+          <time [attr.datetime]="u.zacetek">{{ u.zacetek | date: 'd. M. y, H.mm' }}</time>
+          <span role="status">{{ izid(u) }}</span>
+        </li>
+      } @empty {
+        <li class="prazno">Uvozov še ni.</li>
+      }
+    </ul>
+  } @else {
+    <p class="podnaslov">Nalagam uvoze …</p>
+  }
+</section>

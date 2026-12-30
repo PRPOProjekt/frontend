@@ -1,0 +1,31 @@
+<section class="plosca">
+  <router-outlet />
+</section>
+
+<div class="ob-zemljevidu">
+  <app-zemljevid />
+  @if (oznacen(); as n) {
+    <aside class="podrobnosti" aria-label="Izbrani naslov">
+      <app-tablica
+        [stevilka]="n.stevilka"
+        [dodatek]="n.dodatek"
+        [tehnologija]="n.tehnologija"
+        [odstranjena]="!n.izbran"
+      />
+      <div>
+        <strong>{{ naslov() }}</strong>
+        <p>{{ kraj() }}</p>
+        <p>{{ tehnologija() }}</p>
+        <a [href]="navigacija()" target="_blank" rel="noopener">Pot v Google Maps</a>
+      </div>
+      <button
+        type="button"
+        class="zapri"
+        aria-label="Zapri podrobnosti"
+        (click)="stanje.oznacenId.set(null)"
+      >
+        ×
+      </button>
+    </aside>
+  }
+</div>

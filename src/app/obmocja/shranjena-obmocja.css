@@ -1,0 +1,43 @@
+ul {
+  margin: 8px calc(var(--rob) * -1) 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--crta);
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: calc(var(--rob) - 8px);
+  border-bottom: 1px solid var(--crta);
+}
+li:hover {
+  background: #f7f9f8;
+}
+a {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0 10px var(--rob);
+  color: inherit;
+  text-decoration: none;
+}
+a span {
+  display: block;
+  color: var(--sivo);
+}
+.povezava {
+  min-height: 44px;
+  padding: 0 8px;
+}
+.potrditev {
+  display: flex;
+  gap: 6px;
+  padding-right: 8px;
+}
+.prazno {
+  padding: 6px var(--rob);
+}
+.prazno a {
+  padding: 0;
+  text-decoration: underline;
+}

@@ -1,0 +1,36 @@
+section {
+  margin-top: 18px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--crta);
+}
+li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--crta);
+}
+time {
+  color: var(--sivo);
+}
+span {
+  grid-column: 1 / -1;
+}
+.napaka span {
+  color: var(--rdeca);
+}
+.prazno {
+  color: var(--sivo);
+}

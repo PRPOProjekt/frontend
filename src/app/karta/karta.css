@@ -1,0 +1,62 @@
+:host {
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  min-height: 0;
+}
+.plosca {
+  overflow-y: auto;
+  border-right: 1px solid var(--crta);
+}
+.ob-zemljevidu {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+.podrobnosti {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  bottom: 56px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  width: min(360px, calc(100% - 72px));
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--crnilo);
+  border-radius: 6px;
+}
+.podrobnosti p {
+  margin: 2px 0;
+  color: var(--sivo);
+}
+.zapri {
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px 0 0;
+  border: 0;
+  background: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (max-width: 860px) {
+  :host {
+    grid-template-columns: 1fr;
+    grid-template-rows: 52dvh auto;
+    overflow-y: auto;
+  }
+  .plosca {
+    order: 2;
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--crnilo);
+  }
+  .podrobnosti {
+    left: 8px;
+    bottom: 58px;
+    width: calc(100% - 64px);
+    padding: 9px;
+  }
+}

@@ -1,0 +1,75 @@
+<div #platno class="platno" role="application" aria-label="Zemljevid"></div>
+
+<div class="orodja" role="group" aria-label="Nariši območje">
+  @for (o of orodja; track o.nacin) {
+    <button
+      type="button"
+      class="orodje"
+      [class.aktivno]="stanje.nacin() === o.nacin"
+      [attr.aria-pressed]="stanje.nacin() === o.nacin"
+      (click)="preklopi(o.nacin)"
+    >
+      <svg
+        viewBox="0 0 20 20"
+        width="18"
+        height="18"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        @switch (o.nacin) {
+          @case ('krog') {
+            <circle cx="10" cy="10" r="7.5" />
+          }
+          @case ('pravokotnik') {
+            <rect x="2.5" y="4.5" width="15" height="11" />
+          }
+          @case ('poligon') {
+            <path d="M3 8 11 2.5 17.5 9 13.5 17.5 5 15.5z" stroke-linejoin="round" />
+          }
+        }
+      </svg>
+      {{ o.ime }}
+    </button>
+  }
+</div>
+
+@if (stanje.nacin(); as nacin) {
+  <p class="namig" role="status">
+    {{ namigi[nacin] }}
+    <button type="button" class="povezava" (click)="stanje.nacin.set(null)">Prekliči</button>
+  </p>
+}
+@if (napakaLokacije(); as napaka) {
+  <p class="namig" role="alert">{{ napaka }}</p>
+}
+
+<button
+  type="button"
+  class="kje-sem"
+  title="Pokaži, kje sem"
+  aria-label="Pokaži, kje sem"
+  (click)="poisciMe()"
+>
+  <svg
+    viewBox="0 0 20 20"
+    width="18"
+    height="18"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+  >
+    <circle cx="10" cy="10" r="5" />
+    <path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" />
+  </svg>
+</button>
+
+@if (stanje.naslovi().length) {
+  <ul class="legenda" aria-label="Barve tablic">
+    <li><span class="vzorec optika"></span>optika</li>
+    <li><span class="vzorec koaks"></span>koaks</li>
+    <li><span class="vzorec fwa"></span>samo FWA</li>
+  </ul>
+}

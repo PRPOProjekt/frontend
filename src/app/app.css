@@ -1,0 +1,77 @@
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+header {
+  display: flex;
+  align-items: stretch;
+  gap: 26px;
+  padding: 0 var(--rob);
+  border-bottom: 1px solid var(--crnilo);
+}
+.ime {
+  align-self: center;
+  color: inherit;
+  font:
+    700 1.2rem/1 'Barlow Semi Condensed',
+    sans-serif;
+  text-decoration: none;
+}
+nav {
+  display: flex;
+  gap: 4px;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 3px 12px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--sivo);
+  font-weight: 600;
+  text-decoration: none;
+}
+nav a:hover {
+  color: var(--crnilo);
+}
+nav a.aktivna {
+  border-color: var(--crnilo);
+  color: var(--crnilo);
+}
+.poskusno {
+  align-self: center;
+  margin: 0 0 0 auto;
+  padding: 3px 10px;
+  border: 1px dashed var(--sivo);
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+main {
+  display: grid;
+  min-height: 0;
+}
+main > router-outlet {
+  display: none;
+}
+@media (max-width: 860px) {
+  header {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .ime {
+    display: none;
+  }
+  nav {
+    margin-left: -10px;
+  }
+  nav a {
+    min-height: 46px;
+    padding: 3px 10px 0;
+  }
+  .poskusno {
+    width: 100%;
+    margin: 7px 0;
+    text-align: center;
+  }
+}

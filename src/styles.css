@@ -1,0 +1,266 @@
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-ext-400.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-ext-600.css';
+@import '@fontsource/barlow-semi-condensed/latin-700.css';
+@import '@fontsource/barlow-semi-condensed/latin-ext-700.css';
+
+:root {
+  --crnilo: #1f2a30;
+  --sivo: #56636b;
+  --crta: #cdd5d6;
+  --papir: #eef2f1;
+  /* Barve emajliranih hišnih tablic. */
+  --zelena: #0f6b45;
+  --modra: #1d4e9e;
+  --rdeca: #a3262e;
+  --rob: 20px;
+  color-scheme: light;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--crnilo);
+  font:
+    400 1rem/1.45 Barlow,
+    sans-serif;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2 {
+  font-family: 'Barlow Semi Condensed', sans-serif;
+  font-weight: 700;
+  line-height: 1.15;
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: 1.65rem;
+  overflow-wrap: anywhere;
+}
+p {
+  margin: 0 0 10px;
+}
+a {
+  color: var(--modra);
+}
+:focus-visible {
+  outline: 3px solid var(--modra);
+  outline-offset: 2px;
+}
+
+/* Plošča ob zemljevidu: vsaka stran v njej ima enak rob. */
+.plosca > :not(router-outlet) {
+  display: block;
+  padding: 18px var(--rob) 28px;
+}
+.podnaslov,
+.pomoc {
+  color: var(--sivo);
+}
+.pomoc {
+  margin-top: 12px;
+}
+.gumbi .pomoc {
+  margin: 0;
+}
+
+/* Hišna tablica. Edini barvni element: barva pomeni tehnologijo. */
+.tablica {
+  --tablica: #6a757b;
+  display: inline-block;
+  min-width: 40px;
+  padding: 4px 7px 5px;
+  border-radius: 4px;
+  background: var(--tablica);
+  box-shadow:
+    inset 0 0 0 2px var(--tablica),
+    inset 0 0 0 3px #fff;
+  color: #fff;
+  font:
+    700 1.05rem/1.15 'Barlow Semi Condensed',
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+}
+.optika {
+  --tablica: var(--zelena);
+}
+.koaks {
+  --tablica: var(--modra);
+}
+.fwa {
+  --tablica: var(--rdeca);
+}
+.tablica.odstranjena {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--sivo);
+  color: var(--sivo);
+  text-decoration: line-through;
+}
+
+/* Tablice na zemljevidu. */
+.oznaka .tablica {
+  position: absolute;
+  min-width: 25px;
+  padding: 2px 5px 3px;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px var(--tablica),
+    inset 0 0 0 2px #fff,
+    0 0 0 1px #fff;
+  font-size: 0.86rem;
+  transform: translate(-50%, -50%);
+}
+.oznaka .tablica.odstranjena {
+  box-shadow: inset 0 0 0 1px var(--sivo);
+  opacity: 0.85;
+}
+.oznaka .tablica.oznacena {
+  outline: 3px solid var(--crnilo);
+  outline-offset: 1px;
+  font-size: 1.1rem;
+}
+.dalec .oznaka .tablica:not(.oznacena) {
+  min-width: 0;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  overflow: hidden;
+  text-indent: 20px;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.leaflet-container {
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.gumbi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.gumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  background: #fff;
+  border: 1px solid var(--crnilo);
+  border-radius: 5px;
+  color: var(--crnilo);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gumb:hover:not(:disabled) {
+  background: var(--papir);
+}
+.gumb.glavni {
+  background: var(--crnilo);
+  color: #fff;
+}
+.gumb.glavni:hover:not(:disabled) {
+  background: #35444c;
+}
+.gumb.nevaren {
+  background: var(--rdeca);
+  border-color: var(--rdeca);
+  color: #fff;
+}
+.gumb:disabled {
+  border-color: var(--crta);
+  background: var(--papir);
+  color: var(--sivo);
+  cursor: not-allowed;
+}
+.povezava {
+  border: 0;
+  background: none;
+  color: var(--modra);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+input[type='text'],
+input[type='number'] {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 4px;
+  padding: 0 11px;
+  border: 1px solid #7b878d;
+  border-radius: 5px;
+  background: #fff;
+  font-weight: 400;
+}
+input[type='number'] {
+  max-width: 150px;
+}
+input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--crnilo);
+}
+.obrazec {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.obrazec .gumbi {
+  margin: 4px 0 0;
+}
+.napaka-polja {
+  margin: -6px 0 0;
+  color: var(--rdeca);
+}
+.sporocilo {
+  margin: 12px 0;
+  padding: 11px 14px;
+  border-left: 4px solid var(--zelena);
+  background: var(--papir);
+}
+.sporocilo.napaka {
+  border-color: var(--rdeca);
+}
+.sporocilo p {
+  margin: 0;
+}
+.sporocilo strong {
+  display: block;
+}
+.sporocilo .gumb {
+  margin-top: 10px;
+}
+
+@media (max-width: 860px) {
+  :root {
+    --rob: 16px;
+  }
+  /* Manjša pisava bi v iOS ob vnosu približala stran. */
+  input[type='text'],
+  input[type='number'] {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

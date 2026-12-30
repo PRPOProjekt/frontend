@@ -1,0 +1,82 @@
+@if (obmocje.error(); as napaka) {
+  <h1>Območja ni mogoče odpreti</h1>
+  <app-sporocilo-napake
+    [napaka]="napaka"
+    [ponovi]="true"
+    (znova)="obmocje.reload(); naslovi.reload()"
+  />
+  <p><a routerLink="/obmocja">Shranjena območja</a></p>
+} @else if (obmocje.hasValue()) {
+  <h1>{{ obmocje.value().ime }}</h1>
+
+  @if (naslovi.error(); as napaka) {
+    <app-sporocilo-napake [napaka]="napaka" [ponovi]="true" (znova)="naslovi.reload()" />
+  } @else if (!naslovi.hasValue()) {
+    <p class="podnaslov">Nalagam naslove …</p>
+  } @else if (naslovi.value().length === 0) {
+    <p>V tem območju ni naslovov.</p>
+    @if (poskusno()) {
+      <p>Poskusni podatki pokrivajo samo del Šentjurja okrog Ulice Dušana Kvedra.</p>
+    } @else {
+      <p>Preveri, ali je občina že <a routerLink="/uvozi">uvožena</a>.</p>
+    }
+    <a class="gumb" routerLink="/">Nariši novo območje</a>
+  } @else {
+    <p class="podnaslov">{{ povzetek() }}</p>
+    <div class="gumbi">
+      @if (izbrani().length) {
+        <a class="gumb glavni" [routerLink]="['/obmocja', id(), 'izvoz']">Pripravi tabelo</a>
+      } @else {
+        <p class="pomoc">Vsi naslovi so odstranjeni. Za tabelo vrni vsaj enega.</p>
+      }
+    </div>
+    @if (napakaIzbora(); as napaka) {
+      <app-sporocilo-napake [napaka]="napaka" />
+    }
+
+    @for (ulica of ulice(); track ulica.ime) {
+      <h2>
+        {{ ulica.ime }} <span class="koliko">{{ ulica.naslovi.length }}</span>
+      </h2>
+      <ul>
+        @for (n of ulica.naslovi; track n.id) {
+          <li
+            [id]="'naslov-' + n.id"
+            [class.oznacen]="stanje.oznacenId() === n.id"
+            [class.odstranjen]="!n.izbran"
+          >
+            <button
+              type="button"
+              class="naslov"
+              [attr.aria-label]="'Pokaži ' + polnNaslov(n) + ' na zemljevidu'"
+              (click)="stanje.oznacenId.set(n.id)"
+            >
+              <app-tablica
+                [stevilka]="n.stevilka"
+                [dodatek]="n.dodatek"
+                [tehnologija]="n.tehnologija"
+                [odstranjena]="!n.izbran"
+              />
+              <span class="opis">
+                {{ tehnologija(n) }}
+                @if (n.stanovanja.length) {
+                  <span class="stanovanja">{{ stanovanja(n.stanovanja.length) }}</span>
+                }
+              </span>
+            </button>
+            <button
+              type="button"
+              class="povezava"
+              [attr.aria-label]="(n.izbran ? 'Odstrani ' : 'Vrni ') + polnNaslov(n)"
+              (click)="preklopi(n)"
+            >
+              {{ n.izbran ? 'Odstrani' : 'Vrni' }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+} @else {
+  <p class="podnaslov">Odpiram območje …</p>
+}

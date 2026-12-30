@@ -1,0 +1,6 @@
+{
+  "/api/naslovi": { "target": "http://localhost:8081", "pathRewrite": { "^/api/naslovi": "" } },
+  "/api/obmocja": { "target": "http://localhost:8082", "pathRewrite": { "^/api/obmocja": "" } },
+  "/api/prikljucki": { "target": "http://localhost:8083", "pathRewrite": { "^/api/prikljucki": "" } },
+  "/api/izvozi": { "target": "http://localhost:8084", "pathRewrite": { "^/api/izvozi": "" } }
+}

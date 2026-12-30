@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+}
+.stran {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 18px var(--rob) 40px;
+}
+.nazaj {
+  display: inline-block;
+  padding: 6px 0;
+}
+.nastavitve {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 36px;
+  margin: 14px 0;
+}
+.ime {
+  flex: 1 1 300px;
+  max-width: 440px;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0 0 4px;
+  font-weight: 600;
+}
+fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  font-weight: 400;
+}
+/* Predogled posnema Google Sheets: Arial, modra glava, vidna mreža. */
+.okvir {
+  max-height: 62vh;
+  margin-top: 18px;
+  overflow: auto;
+  border: 1px solid #c7ccd1;
+}
+table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font:
+    10pt/1.35 Arial,
+    sans-serif;
+}
+th,
+td {
+  height: 24px;
+  padding: 3px 7px;
+  border-right: 1px solid #e1e4e8;
+  border-bottom: 1px solid #e1e4e8;
+  text-align: left;
+}
+th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: #1155cc;
+  color: #fff;
+  font-weight: 400;
+}
+.naslov {
+  font-family: Roboto, Arial, sans-serif;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.st {
+  width: 46px;
+  background: #f5f6f7;
+  color: #5f6368;
+  text-align: center;
+}

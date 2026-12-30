@@ -1,0 +1,122 @@
+<div class="stran">
+  <a class="nazaj" [routerLink]="['/obmocja', id()]">Nazaj na zemljevid</a>
+
+  @if (obmocje.error() || naslovi.error(); as napaka) {
+    <h1>Tabele ni mogoče pripraviti</h1>
+    <app-sporocilo-napake
+      [napaka]="napaka"
+      [ponovi]="true"
+      (znova)="obmocje.reload(); naslovi.reload()"
+    />
+  } @else if (brezNaslovov()) {
+    <h1>Ni izbranih naslovov</h1>
+    <p>Na zemljevidu vrni vsaj en naslov, potem lahko pripraviš tabelo.</p>
+  } @else {
+    <h1>Tabela za teren</h1>
+    <p class="podnaslov">{{ povzetek() || 'Pripravljam vrstice …' }}</p>
+
+    <div class="nastavitve">
+      <label class="ime">
+        Ime tabele
+        <input
+          type="text"
+          maxlength="100"
+          autocomplete="off"
+          [value]="ime()"
+          (input)="ime.set($any($event.target).value)"
+        />
+      </label>
+      <fieldset>
+        <legend>Številke stanovanj v bloku</legend>
+        <label
+          ><input
+            type="radio"
+            name="stevilcenje"
+            [checked]="stevilcenje() === 'OD_N_DO_1'"
+            (change)="stevilcenje.set('OD_N_DO_1')"
+          />
+          Po vrsti, od zadnjega do 1</label
+        >
+        <label
+          ><input
+            type="radio"
+            name="stevilcenje"
+            [checked]="stevilcenje() === 'URADNO'"
+            (change)="stevilcenje.set('URADNO')"
+          />
+          Uradne iz registra</label
+        >
+      </fieldset>
+    </div>
+
+    <div class="gumbi">
+      <button
+        type="button"
+        class="gumb glavni"
+        [disabled]="!googleNaVoljo() || !predogled.hasValue() || delam() !== null"
+        (click)="izvoziVGoogle()"
+      >
+        {{ delam() === 'google' ? 'Ustvarjam tabelo …' : 'Ustvari v Google Sheets' }}
+      </button>
+      <button
+        type="button"
+        class="gumb"
+        [disabled]="!predogled.hasValue() || delam() !== null"
+        (click)="prenesiCsv()"
+      >
+        {{ delam() === 'csv' ? 'Pripravljam CSV …' : 'Prenesi CSV' }}
+      </button>
+    </div>
+    @if (!googleNaVoljo()) {
+      <p class="pomoc">
+        Google Sheets se vklopi, ko teče storitev izvozi in je v config.json vpisan googleClientId.
+      </p>
+    }
+    @if (tabela(); as t) {
+      <p class="sporocilo uspeh" role="status">
+        Tabela je ustvarjena, {{ steviloVrstic(t.steviloVrstic) }}.
+        <a [href]="t.url" target="_blank" rel="noopener">Odpri v Google Sheets</a>
+      </p>
+    }
+    @if (napaka(); as n) {
+      <app-sporocilo-napake [napaka]="n" />
+    }
+
+    @if (predogled.error(); as n) {
+      <app-sporocilo-napake [napaka]="n" [ponovi]="true" (znova)="predogled.reload()" />
+    } @else if (vrstice().length) {
+      <div class="okvir" tabindex="0" role="region" aria-label="Predogled tabele">
+        <table>
+          <thead>
+            <tr>
+              <th class="st" aria-hidden="true">1</th>
+              <th>NASLOVI</th>
+              <th>OPOMBE</th>
+              <th>DATUM</th>
+              <th>TEHNOLOGIJA</th>
+              <th>AKOS</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of vrstice(); track $index) {
+              <tr>
+                <td class="st" aria-hidden="true">{{ $index + 2 }}</td>
+                <td class="naslov">{{ v.naslov }}</td>
+                <td></td>
+                <td></td>
+                <td>{{ v.tehnologija }}</td>
+                <td>{{ v.akos }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (skritih() > 0) {
+        <p class="pomoc">
+          Predogled pokaže prvih {{ vrstice().length }} vrstic. V tabeli bo še
+          {{ steviloVrstic(skritih()) }}.
+        </p>
+      }
+    }
+  }
+</div>

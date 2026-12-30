@@ -1,0 +1,167 @@
+openapi: 3.1.0
+info:
+  title: Priključki
+  version: 1.0.0
+  description: >-
+    Katera tehnologija je v stavbi na voljo pri katerem operaterju.
+    Vir je zbirka gospodarske javne infrastrukture GURS, podatek velja za celo stavbo.
+servers:
+  - url: http://localhost:8083/v1
+    description: razvoj
+tags:
+  - name: tehnologije
+    description: Stolpca TEHNOLOGIJA in AKOS za seznam stavb
+  - name: prikljucki
+    description: Podrobnosti ene stavbe
+  - name: uvozi
+    description: Uvoz priključkov za eno občino
+paths:
+  /tehnologije:
+    get:
+      tags: [tehnologije]
+      operationId: tehnologijeStavb
+      summary: Tehnologija za največ 100 stavb hkrati
+      description: Za vsako vprašano stavbo vrne natanko en zapis, v enakem vrstnem redu.
+      parameters:
+        - name: stavba
+          in: query
+          required: true
+          description: Vrednost stavbaId iz storitve naslovi, parameter se ponovi
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items: {type: string, pattern: '^[0-9]{18}$'}
+      responses:
+        '200':
+          description: Tehnologije
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Tehnologija'}}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+  /prikljucki/{stavba}:
+    get:
+      tags: [prikljucki]
+      operationId: prikljuckiStavbe
+      summary: Vsi operaterji in tehnologije v stavbi
+      parameters:
+        - {name: stavba, in: path, required: true, schema: {type: string, pattern: '^[0-9]{18}$'}, example: '100200000253292425'}
+      responses:
+        '200':
+          description: Priključki, prazen seznam, če jih ni
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Prikljucek'}}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+  /uvozi:
+    get:
+      tags: [uvozi]
+      operationId: seznamUvozov
+      summary: Zadnji uvozi, najnovejši najprej
+      responses:
+        '200':
+          description: Uvozi
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Uvoz'}}
+    post:
+      tags: [uvozi]
+      operationId: zacniUvoz
+      summary: Začne uvoz ene občine v ozadju
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NovUvoz'}
+      responses:
+        '202':
+          description: Uvoz teče, stanje je na naslovu v glavi Location
+          headers:
+            Location: {schema: {type: string, format: uri-reference}}
+            Retry-After: {schema: {type: integer}, description: Čez koliko sekund vprašati znova}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Uvoz'}
+        '409': {$ref: '#/components/responses/Konflikt'}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+  /uvozi/{id}:
+    get:
+      tags: [uvozi]
+      operationId: stanjeUvoza
+      summary: Stanje uvoza
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Uvoz
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Uvoz'}
+        '404': {$ref: '#/components/responses/NiNajden'}
+components:
+  schemas:
+    Tehnologija:
+      type: object
+      required: [stavba, tehnologija, akos]
+      properties:
+        stavba: {type: string, examples: ['100200000253292425']}
+        tehnologija: {type: string, description: Najboljša Telemachova možnost, examples: ['TM: OPTIKA']}
+        akos: {type: [string, 'null'], description: Drugi operaterji brez bakra, examples: ['TS: OPTIKA']}
+    Prikljucek:
+      type: object
+      required: [operater, vrsta, zmogljivost]
+      properties:
+        operater: {type: string, description: 'TM, TS, T2, A1 ali ime upravljavca', examples: [TM]}
+        vrsta: {type: string, enum: [OPTIKA, COAX, BAKER, BREZZICNO, DRUGO]}
+        zmogljivost: {type: integer, format: int32, description: Zmogljivost v Mb/s po registru, examples: [120]}
+    NovUvoz:
+      type: object
+      required: [obcina]
+      properties:
+        obcina: {type: string, minLength: 2, maxLength: 60, examples: [Šentjur]}
+    Uvoz:
+      type: object
+      required: [id, obcina, status, steviloPrikljuckov, zacetek, konec, napaka]
+      properties:
+        id: {type: string, format: uuid}
+        obcina: {type: string}
+        status: {type: string, enum: [V_TEKU, KONCANO, NAPAKA]}
+        steviloPrikljuckov: {type: integer, format: int32}
+        zacetek: {type: string, format: date-time}
+        konec: {type: [string, 'null'], format: date-time}
+        napaka: {type: [string, 'null']}
+    Problem:
+      type: object
+      description: Napaka po RFC 9457
+      required: [type, title, status]
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string}
+        status: {type: integer, format: int32}
+        detail: {type: string}
+        instance: {type: string, format: uri-reference}
+        errors:
+          type: array
+          items: {$ref: '#/components/schemas/NapakaPolja'}
+    NapakaPolja:
+      type: object
+      required: [pointer, detail]
+      properties:
+        pointer: {type: string, examples: ['#/obcina']}
+        detail: {type: string}
+  responses:
+    NiNajden:
+      description: Vir ne obstaja
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NeveljavenVnos:
+      description: Podatki kršijo pravila
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Konflikt:
+      description: Uvoz te občine že teče
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

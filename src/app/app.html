@@ -1,0 +1,26 @@
+<header>
+  <a class="ime" routerLink="/">Naslovi z zemljevida</a>
+  <nav aria-label="Glavni meni">
+    <a
+      routerLink="/"
+      routerLinkActive="aktivna"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: true }"
+      >Novo območje</a
+    >
+    <a routerLink="/obmocja" routerLinkActive="aktivna" ariaCurrentWhenActive="page">Shranjena</a>
+    <a routerLink="/uvozi" routerLinkActive="aktivna" ariaCurrentWhenActive="page">Uvoz podatkov</a>
+  </nav>
+  @if (nastavitve.poskusneStoritve().length) {
+    <p class="poskusno">
+      @if (nastavitve.vsePoskusno()) {
+        Poskusni podatki, storitve še niso povezane
+      } @else {
+        Poskusno: {{ nastavitve.poskusneStoritve().join(', ') }}
+      }
+    </p>
+  }
+</header>
+<main>
+  <router-outlet />
+</main>

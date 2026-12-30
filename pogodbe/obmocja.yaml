@@ -1,0 +1,201 @@
+openapi: 3.1.0
+info:
+  title: Območja
+  version: 1.0.0
+  description: >-
+    Narisani liki in naslovi v njih. Storitev naslove dobi od storitve naslovi,
+    tehnologijo od storitve prikljucki, izbor pa shrani v svojo bazo.
+servers:
+  - url: http://localhost:8082/v1
+    description: razvoj
+tags:
+  - name: obmocja
+    description: Shranjena območja in izbrani naslovi
+paths:
+  /obmocja:
+    get:
+      tags: [obmocja]
+      operationId: seznamObmocij
+      summary: Shranjena območja, najnovejše najprej
+      responses:
+        '200':
+          description: Območja
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Obmocje'}}
+    post:
+      tags: [obmocja]
+      operationId: ustvariObmocje
+      summary: Shrani lik in poišče naslove v njem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NovoObmocje'}
+      responses:
+        '201':
+          description: Območje je shranjeno
+          headers:
+            Location: {schema: {type: string, format: uri-reference}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Obmocje'}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+        '503': {$ref: '#/components/responses/StoritevNiNaVoljo'}
+  /obmocja/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/ObmocjeId'}
+    get:
+      tags: [obmocja]
+      operationId: podrobnostiObmocja
+      summary: Eno območje
+      responses:
+        '200':
+          description: Območje
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Obmocje'}
+        '404': {$ref: '#/components/responses/NiNajden'}
+    delete:
+      tags: [obmocja]
+      operationId: izbrisiObmocje
+      summary: Izbriše območje in njegov izbor
+      responses:
+        '204': {description: Izbrisano}
+        '404': {$ref: '#/components/responses/NiNajden'}
+  /obmocja/{id}/naslovi:
+    parameters:
+      - {$ref: '#/components/parameters/ObmocjeId'}
+    get:
+      tags: [obmocja]
+      operationId: nasloviObmocja
+      summary: Naslovi v območju, urejeni po ulici in številki
+      responses:
+        '200':
+          description: Naslovi
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/NaslovObmocja'}}
+        '404': {$ref: '#/components/responses/NiNajden'}
+  /obmocja/{id}/naslovi/{naslovId}:
+    parameters:
+      - {$ref: '#/components/parameters/ObmocjeId'}
+      - {name: naslovId, in: path, required: true, schema: {type: string, pattern: '^[0-9]{18}$'}}
+    patch:
+      tags: [obmocja]
+      operationId: spremeniIzbor
+      summary: Odstrani naslov iz izbora ali ga vrne
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SpremembaIzbora'}
+      responses:
+        '200':
+          description: Naslov z novim stanjem
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NaslovObmocja'}
+        '404': {$ref: '#/components/responses/NiNajden'}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+components:
+  parameters:
+    ObmocjeId: {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+  schemas:
+    Tocka:
+      type: object
+      required: [lat, lon]
+      properties:
+        lat: {type: number, format: double, minimum: 45, maximum: 47, examples: [46.2178]}
+        lon: {type: number, format: double, minimum: 13, maximum: 17, examples: [15.3945]}
+    Lik:
+      type: object
+      description: >-
+        KROG potrebuje sredisce in polmer, POLIGON potrebuje tocke.
+        Pravokotnik je poligon s štirimi točkami.
+      required: [tip]
+      properties:
+        tip: {type: string, enum: [KROG, POLIGON]}
+        sredisce: {$ref: '#/components/schemas/Tocka'}
+        polmer: {type: number, format: double, minimum: 1, maximum: 2000, description: V metrih, examples: [150]}
+        tocke:
+          type: array
+          description: Oglišča po vrsti, vsaj 3, samo za POLIGON
+          maxItems: 200
+          items: {$ref: '#/components/schemas/Tocka'}
+    NovoObmocje:
+      type: object
+      required: [ime, lik]
+      properties:
+        ime: {type: string, minLength: 1, maxLength: 80, examples: [Šentjur center]}
+        lik: {$ref: '#/components/schemas/Lik'}
+    Obmocje:
+      type: object
+      required: [id, ime, lik, povrsina, steviloNaslovov, steviloIzbranih, ustvarjeno]
+      properties:
+        id: {type: string, format: uuid}
+        ime: {type: string}
+        lik: {$ref: '#/components/schemas/Lik'}
+        povrsina: {type: number, format: double, description: V kvadratnih metrih}
+        steviloNaslovov: {type: integer, format: int32}
+        steviloIzbranih: {type: integer, format: int32}
+        ustvarjeno: {type: string, format: date-time}
+    NaslovObmocja:
+      type: object
+      required: [id, naselje, ulica, stevilka, dodatek, postnaStevilka, posta, lat, lon, stanovanja, tehnologija, akos, izbran]
+      properties:
+        id: {type: string, description: Isti id kot v storitvi naslovi, examples: ['100400000150248288']}
+        naselje: {type: string}
+        ulica: {type: [string, 'null']}
+        stevilka: {type: integer, format: int32}
+        dodatek: {type: [string, 'null']}
+        postnaStevilka: {type: string}
+        posta: {type: string}
+        lat: {type: number, format: double}
+        lon: {type: number, format: double}
+        stanovanja: {type: array, items: {type: integer, format: int32}}
+        tehnologija: {type: [string, 'null'], description: 'Null, če storitev prikljucki ni dosegljiva', examples: ['TM: OPTIKA']}
+        akos: {type: [string, 'null'], examples: ['TS: OPTIKA']}
+        izbran: {type: boolean}
+    SpremembaIzbora:
+      type: object
+      required: [izbran]
+      properties:
+        izbran: {type: boolean}
+    Problem:
+      type: object
+      description: Napaka po RFC 9457
+      required: [type, title, status]
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string}
+        status: {type: integer, format: int32}
+        detail: {type: string}
+        instance: {type: string, format: uri-reference}
+        errors:
+          type: array
+          items: {$ref: '#/components/schemas/NapakaPolja'}
+    NapakaPolja:
+      type: object
+      required: [pointer, detail]
+      properties:
+        pointer: {type: string, examples: ['#/lik/polmer']}
+        detail: {type: string}
+  responses:
+    NiNajden:
+      description: Vir ne obstaja
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NeveljavenVnos:
+      description: Podatki kršijo pravila, na primer preveliko območje
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    StoritevNiNaVoljo:
+      description: Storitev naslovi ni dosegljiva
+      headers:
+        Retry-After: {schema: {type: integer}}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}

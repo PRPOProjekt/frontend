@@ -1,0 +1,151 @@
+openapi: 3.1.0
+info:
+  title: Izvozi
+  version: 1.0.0
+  description: >-
+    Iz izbranih naslovov sestavi vrstice za teren in jih zapiše v Google Sheets.
+    Storitev nima baze in dostopnega žetona Google nikamor ne shrani.
+servers:
+  - url: http://localhost:8084/v1
+    description: razvoj
+tags:
+  - name: izvozi
+    description: Predogled, Google tabela in datoteka CSV
+paths:
+  /predogledi:
+    post:
+      tags: [izvozi]
+      operationId: pripraviPredogled
+      summary: Vrstice, kakršne bodo v tabeli
+      requestBody: {$ref: '#/components/requestBodies/NovIzvoz'}
+      responses:
+        '200':
+          description: Predogled
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Predogled'}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+  /google-tabele:
+    post:
+      tags: [izvozi]
+      operationId: ustvariGoogleTabelo
+      summary: Ustvari novo tabelo v uporabnikovem Google Drive
+      parameters:
+        - name: Google-Access-Token
+          in: header
+          required: true
+          description: Kratkoživ žeton z obsegom drive.file, ki ga frontend dobi od Googla
+          schema: {type: string, minLength: 20}
+      requestBody: {$ref: '#/components/requestBodies/NovIzvoz'}
+      responses:
+        '201':
+          description: Tabela je ustvarjena
+          headers:
+            Location: {schema: {type: string, format: uri}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GoogleTabela'}
+        '401': {$ref: '#/components/responses/PrijavaPotekla'}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+        '502': {$ref: '#/components/responses/NapakaGoogla'}
+  /datoteke:
+    post:
+      tags: [izvozi]
+      operationId: pripraviDatoteko
+      summary: Iste vrstice kot datoteka CSV
+      requestBody: {$ref: '#/components/requestBodies/NovIzvoz'}
+      responses:
+        '200':
+          description: Datoteka CSV v UTF-8
+          content:
+            text/csv:
+              schema: {type: string}
+        '422': {$ref: '#/components/responses/NeveljavenVnos'}
+components:
+  requestBodies:
+    NovIzvoz:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/NovIzvoz'}
+  schemas:
+    NovIzvoz:
+      type: object
+      required: [ime, stevilcenje, naslovi]
+      properties:
+        ime: {type: string, minLength: 1, maxLength: 100, description: Naslov tabele, examples: [ŠENTJUR - CENTER]}
+        stevilcenje:
+          type: string
+          enum: [OD_N_DO_1, URADNO]
+          description: OD_N_DO_1 šteje od števila stanovanj do 1, URADNO uporabi številke iz registra
+        naslovi:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items: {$ref: '#/components/schemas/NaslovIzvoza'}
+    NaslovIzvoza:
+      type: object
+      required: [naselje, stevilka, stanovanja]
+      properties:
+        naselje: {type: string, minLength: 1, examples: [Šentjur]}
+        ulica: {type: [string, 'null'], examples: [Ulica Dušana Kvedra]}
+        stevilka: {type: integer, format: int32, minimum: 1, examples: [24]}
+        dodatek: {type: [string, 'null'], examples: [a]}
+        stanovanja: {type: array, items: {type: integer, format: int32}}
+        tehnologija: {type: [string, 'null'], examples: ['TM: OPTIKA']}
+        akos: {type: [string, 'null'], examples: ['TS: OPTIKA']}
+    Vrstica:
+      type: object
+      required: [naslov, tehnologija, akos]
+      properties:
+        naslov: {type: string, examples: [ULICA DUŠANA KVEDRA 24 - 24]}
+        tehnologija: {type: string, examples: ['TM: OPTIKA']}
+        akos: {type: string, examples: ['TS: OPTIKA']}
+    Predogled:
+      type: object
+      required: [ime, steviloVrstic, vrstice]
+      properties:
+        ime: {type: string}
+        steviloVrstic: {type: integer, format: int32}
+        vrstice: {type: array, items: {$ref: '#/components/schemas/Vrstica'}}
+    GoogleTabela:
+      type: object
+      required: [url, steviloVrstic]
+      properties:
+        url: {type: string, format: uri}
+        steviloVrstic: {type: integer, format: int32}
+    Problem:
+      type: object
+      description: Napaka po RFC 9457
+      required: [type, title, status]
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string}
+        status: {type: integer, format: int32}
+        detail: {type: string}
+        instance: {type: string, format: uri-reference}
+        errors:
+          type: array
+          items: {$ref: '#/components/schemas/NapakaPolja'}
+    NapakaPolja:
+      type: object
+      required: [pointer, detail]
+      properties:
+        pointer: {type: string, examples: ['#/ime']}
+        detail: {type: string}
+  responses:
+    NeveljavenVnos:
+      description: Podatki kršijo pravila
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    PrijavaPotekla:
+      description: Google je zavrnil žeton
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NapakaGoogla:
+      description: Google Sheets je vrnil napako
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
