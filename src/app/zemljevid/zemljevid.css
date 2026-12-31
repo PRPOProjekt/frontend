@@ -3,6 +3,7 @@
   display: block;
   min-height: 0;
   isolation: isolate;
+  container-type: inline-size;
 }
 .platno {
   position: absolute;
@@ -128,5 +129,20 @@
     top: 60px;
     left: 8px;
     max-width: calc(100% - 16px);
+  }
+}
+/* Kjer štirje gumbi z ikonami trčijo ob gumb za lokacijo, zadoščajo napisi. */
+@container (max-width: 520px) {
+  .orodje {
+    padding: 0 8px;
+  }
+  .orodje svg {
+    display: none;
+  }
+}
+@container (max-width: 370px) {
+  .orodje {
+    padding: 0 5px;
+    font-size: 0.9rem;
   }
 }

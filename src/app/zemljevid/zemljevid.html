@@ -19,6 +19,9 @@
         stroke-width="2"
       >
         @switch (o.nacin) {
+          @case ('prosto') {
+            <path d="M4 12c-3-5 2-10 6-8s8 0 7.5 5-3 3.5-4 6-7 3-9.5-3z" stroke-linejoin="round" />
+          }
           @case ('krog') {
             <circle cx="10" cy="10" r="7.5" />
           }

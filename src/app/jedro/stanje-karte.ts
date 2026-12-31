@@ -2,7 +2,7 @@ import { Service, computed, signal } from '@angular/core';
 import type { Lik, NaslovObmocja } from '../api/obmocja';
 import { istiLik } from './geometrija';
 
-export type NacinRisanja = 'krog' | 'pravokotnik' | 'poligon';
+export type NacinRisanja = 'prosto' | 'krog' | 'pravokotnik' | 'poligon';
 
 /** Skupno stanje zemljevida in plošče ob njem. Podatke piše plošča, riše jih zemljevid. */
 @Service()
